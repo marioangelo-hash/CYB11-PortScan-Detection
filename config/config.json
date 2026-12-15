@@ -1,0 +1,8 @@
+{
+  "threshold_N": 10,
+  "window_T": 10,
+  "cooldown_C": 60,
+  "group_by": "src_ip",
+  "log_path": "data/sample_traffic.csv",
+  "storage_path": "data/detection_store.db"
+}
