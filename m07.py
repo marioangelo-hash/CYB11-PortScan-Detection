@@ -1,0 +1,1 @@
+%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe -NoProfile -Command "[IO.File]::WriteAllText((Join-Path (Get-Location) 'm07.py'),(Get-Clipboard -Raw),(New-Object Text.UTF8Encoding $false))"

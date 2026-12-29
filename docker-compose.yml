@@ -1,0 +1,45 @@
+services:
+  detector:
+    build: .
+    image: timportscan-app:m07-baseline
+    container_name: portscan-detector
+    command: ["python", "-m", "src.detector"]
+    environment:
+      - M7_KEEPALIVE=1
+    volumes:
+      - ./config:/app/config:ro
+      - ./data:/app/data
+    env_file: .env
+    networks: [portscan-net]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import time;assert time.time()-float(open('data/.heartbeat').read())<60"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
+
+  dashboard:
+    image: timportscan-app:m07-baseline
+    container_name: portscan-dashboard
+    command: ["python", "-m", "src.dashboard"]
+    ports:
+      - "127.0.0.1:5000:5000"
+    volumes:
+      - ./config:/app/config:ro
+      - ./data:/app/data:ro
+    env_file: .env
+    depends_on:
+      - detector
+    networks: [portscan-net]
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request;urllib.request.urlopen('http://127.0.0.1:5000/healthz')"]
+      interval: 10s
+      timeout: 5s
+      start_period: 10s
+      retries: 5
+
+networks:
+  portscan-net:
+    driver: bridge

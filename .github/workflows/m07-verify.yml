@@ -1,0 +1,78 @@
+name: M7 Build & Verify
+on:
+  push:
+    branches: ["**"]
+  workflow_dispatch:
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  build-verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+
+      - name: Siapkan data uji dan .env
+        run: |
+          cp .env.example .env
+          mkdir -p data evidence
+          python scripts/make_sample.py
+          sudo chown -R 1000:1000 data
+
+      - name: Bukti 1 - docker compose build
+        run: docker compose build 2>&1 | tee evidence/1-compose-build.txt
+
+      - name: Bukti 2 - jalankan service dan tunggu healthy
+        run: |
+          docker compose up -d
+          for i in $(seq 1 24); do
+            h1=$(docker inspect -f '{{.State.Health.Status}}' portscan-detector 2>/dev/null || echo starting)
+            h2=$(docker inspect -f '{{.State.Health.Status}}' portscan-dashboard 2>/dev/null || echo starting)
+            echo "percobaan $i : detector=$h1 dashboard=$h2"
+            [ "$h1" = "healthy" ] && [ "$h2" = "healthy" ] && break
+            sleep 5
+          done
+          docker compose ps 2>&1 | tee evidence/2-compose-ps.txt
+
+      - name: Bukti 3 - log detector (alert port scanning)
+        run: |
+          docker compose logs detector 2>&1 | tee evidence/3-logs-detector.txt
+          grep -q "10.10.10.55" data/alerts.jsonl
+          cp data/alerts.jsonl evidence/
+
+      - name: Bukti 4 - dashboard aktif
+        run: |
+          curl -fsS http://127.0.0.1:5000/healthz | tee evidence/4-healthz.json
+          curl -fsS http://127.0.0.1:5000/ -o evidence/4-dashboard.html
+
+      - name: Bukti 4b - screenshot dashboard
+        continue-on-error: true
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              b = p.chromium.launch()
+              pg = b.new_page(viewport={"width": 1200, "height": 800})
+              pg.goto("http://127.0.0.1:5000/")
+              pg.screenshot(path="evidence/4-dashboard-screenshot.png", full_page=True)
+              b.close()
+          PY
+
+      - name: Bersihkan container
+        if: always()
+        run: docker compose down || true
+
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: m07-evidence
+          path: evidence/

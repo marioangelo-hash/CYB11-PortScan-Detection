@@ -4,3 +4,7 @@ config.local.json
 __pycache__/
 venv/
 .pytest_cache/
+data/
+.venv/
+evidence/
+.m07-backup/
