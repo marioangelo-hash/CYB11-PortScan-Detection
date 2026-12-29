@@ -1,0 +1,3 @@
+portscan-detector  | config: {'threshold_N': 10, 'window_T': 10, 'cooldown_C': 60, 'group_by': 'src_ip', 'log_path': 'data/sample_traffic.csv', 'storage_path': 'data/detection_store.db'}
+portscan-detector  | ALERT port_scan_threshold src= 10.10.10.55 ports= 10 / 10 s
+portscan-detector  | selesai: 37 record, 1 alert -> data/alerts.jsonl

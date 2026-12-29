@@ -1,0 +1,1 @@
+{"src_ip": "10.10.10.55", "distinct_ports": 10, "window_sec": 10, "ts_first": "2026-12-29T08:38:17.638669", "ts_last": "2026-12-29T08:38:19.438669", "rule_id": "port_scan_threshold"}
